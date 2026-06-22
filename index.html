@@ -6,7 +6,7 @@
   <title>像素工作台 · 人生闯关</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   
   
 <style>
@@ -42,15 +42,13 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: "ZCOOL QingKe HuangYou", "PingFang SC", "Microsoft YaHei", sans-serif;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
   image-rendering: pixelated;
 }
 
-/* 英文/数字用像素字体 */
+/* 英文/数字用像素字体；中文回退到系统字体 */
 .px-font, .xpbar-text, .sb-level span, .stat-chip, .badge, .btn, .lv-up {
-  font-family: "Press Start 2P", "ZCOOL QingKe HuangYou", monospace;
+  font-family: "Press Start 2P", "PingFang SC", "Microsoft YaHei", monospace;
 }
 
 img, canvas { image-rendering: pixelated; }
@@ -128,11 +126,9 @@ img, canvas { image-rendering: pixelated; }
 .badge.quarter  { background:#fff2cc; color:#9a6b00; }
 .badge.month    { background:#dcf5e0; color:#2a7d3a; }
 .badge.due      { background:#eef0f5; color:#5a6072; }
-.badge.due.week    { background:#e3f0ff; color:#1e6fb8; }
 .badge.due.soon    { background:#fff0d6; color:#9a6b00; }
-.badge.due.today   { background:#ffe6c2; color:#a85a00; animation: duePulse 1.2s ease-in-out infinite; }
+.badge.due.today   { background:#ffe6c2; color:#a85a00; }
 .badge.due.overdue { background:#ffd9de; color:#c0273c; }
-@keyframes duePulse { 0%,100%{ filter:brightness(1);} 50%{ filter:brightness(1.18);} }
 
 /* ---- 输入 ---- */
 input[type=text], input[type=number], input[type=date], textarea, select {
@@ -343,21 +339,33 @@ textarea { resize: vertical; min-height: 70px; width: 100%; }
 
 /* ===== 日历 ===== */
 .cal-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.urgent-bar {
-  background: var(--panel); border: 3px solid var(--line);
-  box-shadow: 3px 3px 0 var(--shadow);
-  padding: 10px 12px; margin-bottom: 16px;
+
+/* 每日清单 */
+.daylog {
+  margin: 0 0 12px 30px;
+  padding: 10px 12px;
+  background: var(--bg-2);
+  border: 3px solid var(--line);
+  border-top: none;
 }
-.urgent-title { font-size: 13px; color: var(--ink-dim); margin-bottom: 8px; letter-spacing: 1px; }
-.urgent-item {
+.daylog-title { font-size: 12px; color: var(--ink-dim); margin-bottom: 8px; }
+.daylog-item {
   display: flex; align-items: center; gap: 8px;
-  padding: 6px 8px; margin-bottom: 6px;
-  background: var(--bg-2); border: 2px solid var(--line);
-  cursor: pointer;
+  padding: 4px 0;
 }
-.urgent-item:last-child { margin-bottom: 0; }
-.urgent-item:hover { filter: brightness(1.05); }
-.urgent-name { flex: 1; font-size: 14px; }
+.daylog-check {
+  width: 18px; height: 18px; flex-shrink: 0;
+  border: 3px solid var(--line); background: var(--panel);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--green);
+}
+.daylog-item.done .daylog-text { text-decoration: line-through; color: var(--ink-dim); }
+.daylog-text { flex: 1; font-size: 14px; }
+.daylog-del { cursor: pointer; color: var(--ink-dim); font-size: 12px; padding: 0 4px; }
+.daylog-del:hover { color: var(--red); }
+.daylog-add { display: flex; gap: 6px; margin: 8px 0; }
+.daylog-add input { flex: 1; font-size: 14px; }
+.daylog-note { width: 100%; min-height: 50px; font-size: 14px; margin-top: 4px; }
 .cal-title { font-size: 18px; letter-spacing: 1px; min-width: 130px; text-align: center; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .cal-head { margin-bottom: 6px; }
@@ -594,23 +602,15 @@ const Util = {
     const d = new Date(dateStr + 'T00:00:00');
     return Math.round((d - t) / 86400000);
   },
-  // 把剩余天数说成人话：剩很多天时换算成周/月
-  humanizeDays(n) {
-    if (n <= 30) return '剩 ' + n + ' 天';
-    if (n <= 90) return '剩 ' + Math.round(n / 7) + ' 周';
-    return '剩 ' + Math.round(n / 30) + ' 个月';
-  },
-  // 截止日徽章；done=true 时只显示日期不标红
+  // 截止日徽章；done=true 时不标红
   dueBadge(dateStr, done) {
     if (!dateStr) return '';
     const n = this.daysUntil(dateStr);
     let cls = 'due', txt = '📅 ' + dateStr.slice(5);
     if (!done) {
-      if (n < 0) { cls = 'due overdue'; txt = '⚠ 逾期 ' + (-n) + ' 天'; }
-      else if (n === 0) { cls = 'due today'; txt = '🔥 今天到期'; }
-      else if (n <= 3) { cls = 'due soon'; txt = '⏰ ' + this.humanizeDays(n); }
-      else if (n <= 7) { cls = 'due week'; txt = '📅 ' + this.humanizeDays(n); }
-      else { cls = 'due'; txt = '📅 ' + this.humanizeDays(n); }
+      if (n < 0) { cls = 'due overdue'; txt = '⚠ 逾期' + (-n) + '天'; }
+      else if (n === 0) { cls = 'due today'; txt = '📅 今天'; }
+      else if (n <= 3) { cls = 'due soon'; txt = '📅 ' + n + '天后'; }
     }
     return `<span class="badge ${cls}" title="截止 ${dateStr}">${txt}</span>`;
   },
@@ -735,26 +735,6 @@ const Calendar = {
     return goals.length + tasksDue.length + dailies.length;
   },
 
-  // 紧迫目标概览：未完成、有截止日，按剩余天数升序取前 5
-  renderUrgent() {
-    const list = this.goals()
-      .filter(g => g.due && g.status !== 'done' && g.status !== 'archived')
-      .map(g => ({ g, n: Util.daysUntil(g.due) }))
-      .sort((a, b) => a.n - b.n)
-      .slice(0, 5);
-    if (list.length === 0) return '';
-    let html = `<div class="urgent-bar"><div class="urgent-title">⏳ 紧迫目标倒计时</div>`;
-    list.forEach(({ g }) => {
-      html += `<div class="urgent-item" onclick="Calendar.select('${g.due}')" title="点击跳到该日期">
-        <span class="badge ${g.horizon}">${Goals.HLABEL[g.horizon]}</span>
-        <span class="urgent-name">${Util.esc(g.title)}</span>
-        ${Util.dueBadge(g.due, false)}
-      </div>`;
-    });
-    html += `</div>`;
-    return html;
-  },
-
   render() {
     this._initYM();
     const view = document.getElementById('view');
@@ -772,11 +752,8 @@ const Calendar = {
         <span class="cal-title">${y} 年 ${m + 1} 月</span>
         <button class="btn btn-sm" onclick="Calendar.nextMonth()">▶</button>
         <button class="btn btn-sm btn-blue" onclick="Calendar.goToday()">今天</button>
-      </div>`;
-
-    html += this.renderUrgent();
-
-    html += `<div class="cal-grid cal-head">`;
+      </div>
+      <div class="cal-grid cal-head">`;
     weekNames.forEach(w => { html += `<div class="cal-wday">${w}</div>`; });
     html += `</div><div class="cal-grid">`;
 
@@ -831,7 +808,6 @@ const Calendar = {
         html += `<div class="task-line ${g.status === 'done' ? 'done' : ''}">
           <span class="badge ${g.horizon}">${Goals.HLABEL[g.horizon]}</span>
           <span class="task-txt">${Util.esc(g.title)}</span>
-          ${Util.dueBadge(g.due, g.status === 'done')}
           ${g.status === 'done' ? '<span class="badge">已完成</span>'
             : `<button class="btn btn-sm btn-green" onclick="Goals.complete('${g.id}',event)">✓达成</button>`}
         </div>`;
@@ -844,7 +820,6 @@ const Calendar = {
         html += `<div class="task-line ${t.done ? 'done' : ''}">
           <div class="task-check" onclick="Calendar.toggleTask('${t.id}',event)">${t.done ? '✓' : ''}</div>
           <span class="task-txt">${Util.esc(t.title)}</span>
-          ${Util.dueBadge(t.due, t.done)}
           <span class="badge">${t.kind === 'short' ? '短期' : '长期'} · ${t.xp}xp</span>
         </div>`;
       });
@@ -860,6 +835,7 @@ const Calendar = {
             <span class="muted" style="font-size:12px">· ${t.daily.start}~${t.daily.end}</span></span>
           <span class="badge">打卡 +3xp</span>
         </div>`;
+        html += this.renderLog(t, date);
       });
     }
     html += `</div>`;
@@ -874,6 +850,81 @@ const Calendar = {
   async toggleCheckin(id, date, ev) {
     await Tasks.toggleCheckin(id, date, ev);
     if (App.current() === 'calendar') this.render();
+  },
+
+  // ---- 每日清单（今天做了什么）----
+  // 取某任务某天的日志对象 { items:[{text,done}], note }
+  getLog(t, date) {
+    if (!t.daily.logs) t.daily.logs = {};
+    if (!t.daily.logs[date]) t.daily.logs[date] = { items: [], note: '' };
+    return t.daily.logs[date];
+  },
+
+  renderLog(t, date) {
+    const log = (t.daily.logs && t.daily.logs[date]) || { items: [], note: '' };
+    let html = `<div class="daylog">`;
+    html += `<div class="daylog-title">📝 今天做了什么</div>`;
+    // 条目清单
+    (log.items || []).forEach((it, i) => {
+      html += `<div class="daylog-item ${it.done ? 'done' : ''}">
+        <span class="daylog-check" onclick="Calendar.toggleLogItem('${t.id}','${date}',${i})">${it.done ? '✓' : ''}</span>
+        <span class="daylog-text">${Util.esc(it.text)}</span>
+        <span class="daylog-del" onclick="Calendar.removeLogItem('${t.id}','${date}',${i})">✕</span>
+      </div>`;
+    });
+    // 添加条目
+    html += `<div class="daylog-add">
+      <input type="text" id="logIn_${t.id}_${date}" placeholder="加一条做了的事，回车添加"
+        onkeydown="if(event.key==='Enter')Calendar.addLogItem('${t.id}','${date}')">
+      <button class="btn btn-sm btn-green" onclick="Calendar.addLogItem('${t.id}','${date}')">+</button>
+    </div>`;
+    // 文字备注
+    html += `<textarea class="daylog-note" id="logNote_${t.id}_${date}"
+      placeholder="今日备注 / 复盘（自动保存）"
+      onblur="Calendar.saveLogNote('${t.id}','${date}',this.value)">${Util.esc(log.note || '')}</textarea>`;
+    html += `</div>`;
+    return html;
+  },
+
+  async addLogItem(id, date) {
+    const t = this.tasks().find(x => x.id === id);
+    if (!t || !t.daily) return;
+    const input = document.getElementById(`logIn_${id}_${date}`);
+    const text = input ? input.value.trim() : '';
+    if (!text) return;
+    const log = this.getLog(t, date);
+    log.items.push({ text, done: false });
+    await API.save('tasks', { tasks: this.tasks() });
+    this.render();
+  },
+
+  async toggleLogItem(id, date, idx) {
+    const t = this.tasks().find(x => x.id === id);
+    if (!t || !t.daily) return;
+    const log = this.getLog(t, date);
+    if (!log.items[idx]) return;
+    log.items[idx].done = !log.items[idx].done;
+    await API.save('tasks', { tasks: this.tasks() });
+    this.render();
+  },
+
+  async removeLogItem(id, date, idx) {
+    const t = this.tasks().find(x => x.id === id);
+    if (!t || !t.daily) return;
+    const log = this.getLog(t, date);
+    log.items.splice(idx, 1);
+    await API.save('tasks', { tasks: this.tasks() });
+    this.render();
+  },
+
+  async saveLogNote(id, date, value) {
+    const t = this.tasks().find(x => x.id === id);
+    if (!t || !t.daily) return;
+    const log = this.getLog(t, date);
+    if (log.note === value) return; // 无变化不存
+    log.note = value;
+    await API.save('tasks', { tasks: this.tasks() });
+    // 不重渲染，避免打断输入焦点
   },
 };
 /* 游戏化：经验值 / 等级 / 特效 / 打卡 */
