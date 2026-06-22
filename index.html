@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>像素工作台 · 人生闯关</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+  
+  
+<style>
+/* ===== 像素风设计系统 ===== */
+:root {
+  /* 调色板（明亮像素风） */
+  --bg:        #fdf6e3;
+  --bg-2:      #fffdf5;
+  --panel:     #ffffff;
+  --panel-2:   #eaf1ff;
+  --ink:       #2b2d42;
+  --ink-dim:   #6c7293;
+  --line:      #2b2d42;
+  --green:     #3fa34d;
+  --green-d:   #2f7d3a;
+  --yellow:    #f6b800;
+  --orange:    #f07c3e;
+  --red:       #e0455a;
+  --blue:      #2e8fe0;
+  --purple:    #8c5cf0;
+  --pink:      #ee5fa7;
+  --shadow:    #c9bfa3;
+  --edge:      #c2b9a0; /* 浅色分割线/连线 */
+
+  --u: 4px; /* 像素基本单位 */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "ZCOOL QingKe HuangYou", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  image-rendering: pixelated;
+}
+
+/* 英文/数字用像素字体 */
+.px-font, .xpbar-text, .sb-level span, .stat-chip, .badge, .btn, .lv-up {
+  font-family: "Press Start 2P", "ZCOOL QingKe HuangYou", monospace;
+}
+
+img, canvas { image-rendering: pixelated; }
+
+/* ---- 像素卡片 ---- */
+.card {
+  background: var(--panel);
+  border: var(--u) solid var(--line);
+  box-shadow: var(--u) var(--u) 0 var(--shadow);
+  padding: calc(var(--u) * 3);
+}
+
+/* ---- 像素按钮 ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--panel-2);
+  border: var(--u) solid var(--line);
+  box-shadow: var(--u) var(--u) 0 var(--shadow);
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform .04s, box-shadow .04s;
+  text-decoration: none;
+}
+.btn:hover { filter: brightness(1.12); }
+.btn:active {
+  transform: translate(var(--u), var(--u));
+  box-shadow: 0 0 0 var(--shadow);
+}
+.btn-green  { background: var(--green-d); color: #fff; }
+.btn-blue   { background: var(--blue); color: #fff; }
+.btn-red    { background: var(--red); color: #fff; }
+.btn-yellow { background: var(--yellow); color: #4a3500; }
+.btn-sm { font-size: 9px; padding: 6px 9px; box-shadow: 3px 3px 0 var(--shadow); }
+.btn-sm:active { transform: translate(3px,3px); box-shadow: 0 0 0; }
+
+/* ---- 像素进度条 ---- */
+.pbar {
+  position: relative;
+  height: 16px;
+  background: var(--line);
+  border: 3px solid var(--line);
+  overflow: hidden;
+}
+.pbar-fill {
+  height: 100%;
+  background: var(--green);
+  background-image: repeating-linear-gradient(90deg,
+    rgba(255,255,255,.18) 0 4px, transparent 4px 8px);
+  transition: width .5s steps(12);
+}
+.pbar-text {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; color: #fff; text-shadow: 1px 1px 0 var(--shadow);
+  font-family: "Press Start 2P", monospace;
+}
+
+/* ---- 徽章 / 标签 ---- */
+.badge {
+  display: inline-block;
+  font-size: 8px;
+  padding: 4px 6px;
+  border: 2px solid var(--line);
+  background: var(--bg-2);
+  color: var(--ink-dim);
+}
+.badge.longterm { background:#ede4ff; color:#7038d8; }
+.badge.year     { background:#dcefff; color:#1e6fb8; }
+.badge.quarter  { background:#fff2cc; color:#9a6b00; }
+.badge.month    { background:#dcf5e0; color:#2a7d3a; }
+.badge.due      { background:#eef0f5; color:#5a6072; }
+.badge.due.soon    { background:#fff0d6; color:#9a6b00; }
+.badge.due.today   { background:#ffe6c2; color:#a85a00; }
+.badge.due.overdue { background:#ffd9de; color:#c0273c; }
+
+/* ---- 输入 ---- */
+input[type=text], input[type=number], input[type=date], textarea, select {
+  background: var(--bg-2);
+  color: var(--ink);
+  border: 3px solid var(--line);
+  padding: 9px 10px;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--blue); }
+textarea { resize: vertical; min-height: 70px; width: 100%; }
+
+/* ---- 滚动条 ---- */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--panel-2); border: 3px solid var(--bg); }
+
+/* ---- 标题 ---- */
+.section-title {
+  font-size: 22px;
+  letter-spacing: 2px;
+  margin: 0 0 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.muted { color: var(--ink-dim); }
+
+/* ---- 模态弹窗 ---- */
+.modal-mask {
+  position: fixed; inset: 0;
+  background: rgba(43,45,66,.55);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+}
+.modal {
+  width: min(440px, 92vw);
+  background: var(--panel);
+  border: var(--u) solid var(--line);
+  box-shadow: 6px 6px 0 var(--shadow);
+  padding: 20px;
+}
+.modal h3 { margin: 0 0 14px; font-size: 18px; letter-spacing:1px; }
+.field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 12px; color: var(--ink-dim); }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.row { display: flex; gap: 10px; align-items: center; }
+
+/* ===== 布局 ===== */
+
+/* 顶部状态栏 */
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-2);
+  border-bottom: var(--u) solid var(--line);
+  padding: 12px 18px;
+  gap: 16px;
+}
+.sb-left { display: flex; align-items: center; gap: 14px; }
+.avatar {
+  width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+  background: var(--panel);
+  border: var(--u) solid var(--line);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.sb-info { display: flex; flex-direction: column; gap: 6px; }
+.sb-name { font-size: 18px; letter-spacing: 1px; }
+.sb-level { display: flex; align-items: center; gap: 10px; }
+.sb-level span { font-size: 11px; color: var(--yellow); }
+.xpbar {
+  position: relative;
+  width: 220px; height: 16px;
+  background: var(--line);
+  border: 3px solid var(--line);
+  overflow: hidden;
+}
+.xpbar-fill {
+  height: 100%; width: 0;
+  background: var(--yellow);
+  background-image: repeating-linear-gradient(90deg,
+    rgba(255,255,255,.25) 0 4px, transparent 4px 8px);
+  transition: width .5s steps(14);
+}
+.xpbar-text {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px; color: #2a1d00; font-weight: bold;
+}
+.sb-right { display: flex; gap: 10px; }
+.stat-chip {
+  font-size: 11px;
+  background: var(--panel);
+  border: 3px solid var(--line);
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 8px 11px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* 主体：导航 + 内容 */
+.shell { display: flex; min-height: calc(100vh - 80px); }
+
+.nav {
+  width: 132px;
+  flex-shrink: 0;
+  background: var(--bg-2);
+  border-right: var(--u) solid var(--line);
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 6px;
+  color: var(--ink-dim);
+  text-decoration: none;
+  background: var(--panel);
+  border: var(--u) solid var(--line);
+  box-shadow: 3px 3px 0 var(--shadow);
+  transition: transform .05s, box-shadow .05s;
+}
+.nav-item .nav-ico { font-size: 26px; }
+.nav-item .nav-txt { font-size: 14px; letter-spacing: 1px; }
+.nav-item:hover { filter: brightness(1.15); }
+.nav-item.active {
+  color: var(--ink);
+  background: var(--panel-2);
+  border-color: var(--yellow);
+  transform: translate(3px,3px);
+  box-shadow: 0 0 0 var(--shadow);
+}
+
+.view {
+  flex: 1;
+  padding: 24px 28px;
+  overflow-y: auto;
+  max-height: calc(100vh - 80px);
+}
+
+/* ===== 目标模块 ===== */
+.goal-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.horizon-section { margin-bottom: 26px; }
+.horizon-head {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 16px; letter-spacing: 1px;
+  padding: 8px 0; margin-bottom: 10px;
+  border-bottom: 3px dashed var(--edge);
+}
+.horizon-head .dot { width: 14px; height: 14px; border: 3px solid var(--line); }
+
+/* 目标卡片（关卡） */
+.goal-card {
+  background: var(--panel);
+  border: var(--u) solid var(--line);
+  box-shadow: var(--u) var(--u) 0 var(--shadow);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.goal-card.done { opacity: .62; }
+.goal-row { display: flex; align-items: center; gap: 12px; }
+.goal-title { font-size: 17px; flex: 1; letter-spacing: .5px; }
+.goal-title.done { text-decoration: line-through; color: var(--ink-dim); }
+.goal-meta { display: flex; align-items: center; gap: 8px; }
+.goal-card .pbar { margin-top: 10px; }
+
+/* 子树缩进与连线 */
+.subtree {
+  margin-left: 18px;
+  padding-left: 16px;
+  border-left: 3px solid var(--edge);
+  margin-top: 10px;
+}
+.task-line {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px;
+  background: var(--bg-2);
+  border: 3px solid var(--line);
+  margin-bottom: 7px;
+}
+.task-line.done .task-txt { text-decoration: line-through; color: var(--ink-dim); }
+.task-txt { flex: 1; font-size: 15px; }
+.task-check {
+  width: 20px; height: 20px;
+  border: 3px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: var(--green);
+  flex-shrink: 0;
+}
+.expander {
+  cursor: pointer; user-select: none;
+  width: 22px; text-align: center; color: var(--ink-dim);
+  font-family: "Press Start 2P", monospace; font-size: 12px;
+}
+.empty-hint {
+  color: var(--ink-dim); font-size: 14px;
+  padding: 20px; text-align: center;
+  border: 3px dashed var(--edge);
+}
+
+/* ===== 日历 ===== */
+.cal-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.cal-title { font-size: 18px; letter-spacing: 1px; min-width: 130px; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-head { margin-bottom: 6px; }
+.cal-wday {
+  text-align: center; font-size: 12px; color: var(--ink-dim);
+  padding: 6px 0; font-family: "Press Start 2P", monospace;
+}
+.cal-cell {
+  position: relative;
+  min-height: 64px;
+  background: var(--panel);
+  border: 3px solid var(--line);
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 6px;
+  cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: transform .05s, box-shadow .05s;
+}
+.cal-cell.empty { background: transparent; border-color: transparent; box-shadow: none; cursor: default; }
+.cal-cell:not(.empty):hover { filter: brightness(1.05); }
+.cal-cell .cal-num { font-size: 15px; font-family: "Press Start 2P", monospace; }
+.cal-cell.today { border-color: var(--blue); }
+.cal-cell.today .cal-num { color: var(--blue); }
+.cal-cell.selected {
+  border-color: var(--yellow);
+  transform: translate(3px,3px); box-shadow: 0 0 0 var(--shadow);
+}
+.cal-cell.has { background: var(--bg-2); }
+.cal-dots { display: flex; gap: 3px; flex-wrap: wrap; }
+.cal-dot { width: 7px; height: 7px; background: var(--green); display: inline-block; }
+.cal-cell.today .cal-dot { background: var(--blue); }
+.day-panel { margin-top: 6px; }
+
+@media (max-width: 720px) {
+  .cal-cell { min-height: 48px; padding: 4px; }
+  .cal-cell .cal-num { font-size: 12px; }
+}
+
+/* ===== 日记本 ===== */
+.tabs { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.diary-entry {
+  background: var(--panel); border: 3px solid var(--line);
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 12px 14px; margin-bottom: 10px;
+}
+.diary-entry .de-date { font-size: 10px; color: var(--ink-dim); font-family:"Press Start 2P",monospace; margin-bottom: 8px; }
+.diary-entry .de-body { font-size: 15px; white-space: pre-wrap; line-height: 1.6; }
+
+/* ===== 特效层 ===== */
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
+.fx-float {
+  position: absolute;
+  font-family: "Press Start 2P", monospace;
+  font-size: 16px; color: var(--yellow);
+  text-shadow: 2px 2px 0 var(--shadow);
+  animation: floatUp 1.1s ease-out forwards;
+}
+@keyframes floatUp {
+  0%   { transform: translateY(0) scale(.8); opacity: 0; }
+  20%  { opacity: 1; transform: translateY(-10px) scale(1.1); }
+  100% { transform: translateY(-70px) scale(1); opacity: 0; }
+}
+.lv-up {
+  position: fixed; top: 38%; left: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 40px; color: var(--yellow);
+  text-shadow: 4px 4px 0 var(--orange), 8px 8px 0 var(--shadow);
+  animation: lvpop 1.6s ease-out forwards;
+  z-index: 120; text-align: center;
+}
+@keyframes lvpop {
+  0%   { transform: translate(-50%,-50%) scale(0); opacity: 0; }
+  25%  { transform: translate(-50%,-50%) scale(1.25); opacity: 1; }
+  70%  { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%,-110%) scale(.9); opacity: 0; }
+}
+.spark {
+  position: absolute; width: 8px; height: 8px;
+  background: var(--yellow);
+  animation: spark .7s ease-out forwards;
+}
+
+@media (max-width: 720px) {
+  .xpbar { width: 130px; }
+  .nav { width: 92px; }
+  .nav-item .nav-txt { font-size: 12px; }
+}
+
+</style>
+</head>
+<body>
+  <!-- 顶部状态栏 -->
+  <header id="statusbar" class="statusbar">
+    <div class="sb-left">
+      <div class="avatar" id="avatar">🧙</div>
+      <div class="sb-info">
+        <div class="sb-name">勇者 · 人生闯关</div>
+        <div class="sb-level">
+          <span id="levelLabel">Lv.1</span>
+          <div class="xpbar" title="经验值">
+            <div class="xpbar-fill" id="xpFill"></div>
+            <span class="xpbar-text" id="xpText">0 / 100 XP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sb-right">
+      <div class="stat-chip" title="连续打卡天数">🔥 <span id="streakVal">0</span> 天</div>
+      <div class="stat-chip" title="已完成目标">🏆 <span id="goalDoneVal">0</span></div>
+      <button class="btn btn-sm" title="导出全部数据为备份文件" onclick="Backup.export()">⬇ 导出</button>
+      <button class="btn btn-sm" title="从备份文件导入（覆盖当前数据）" onclick="Backup.importPrompt()">⬆ 导入</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- 左侧导航 -->
+    <nav id="nav" class="nav">
+      <a class="nav-item" data-route="calendar" href="#/calendar"><span class="nav-ico">📅</span><span class="nav-txt">日历</span></a>
+      <a class="nav-item" data-route="goals" href="#/goals"><span class="nav-ico">⚔️</span><span class="nav-txt">目标任务</span></a>
+      <a class="nav-item" data-route="diary" href="#/diary"><span class="nav-ico">📖</span><span class="nav-txt">日记本</span></a>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main id="view" class="view"></main>
+  </div>
+
+  <!-- 特效层 -->
+  <div id="fxLayer" class="fx-layer"></div>
+
+  
+  
+  
+  
+  
+  
+  
+  
+
+<script>
+window.addEventListener('error', function(e){
+  var v=document.getElementById('view')||document.body;
+  v.innerHTML='<pre style="color:#e0455a;background:#fff;padding:20px;white-space:pre-wrap;font-size:13px">JS 错误：\n'+(e.message||e)+'\n'+(e.filename||'')+':'+(e.lineno||'')+'</pre>';
+});
+</script>
+<script>
+/* 与后端 /api 交互的封装 + 本地缓存
+   优先用 Python 后端；若后端不可用（纯静态打开），自动降级到 localStorage。 */
+const API = {
+  cache: {},
+  mode: 'server', // server | local
+  DEFAULTS: {
+    goals: { goals: [] },
+    tasks: { tasks: [] },
+    diary: { entries: [] },
+    profile: { level: 1, xp: 0, totalXp: 0, streak: 0, lastActiveDate: null },
+  },
+
+  async _probe() {
+    try {
+      const res = await fetch('/api/profile', { method: 'GET' });
+      this.mode = res.ok ? 'server' : 'local';
+    } catch (e) {
+      this.mode = 'local';
+    }
+  },
+
+  _lsKey(name) { return 'pxwb_' + name; },
+
+  _localLoad(name) {
+    try {
+      const raw = localStorage.getItem(this._lsKey(name));
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(this.DEFAULTS[name]));
+  },
+
+  async load(name) {
+    if (this.mode === 'local') {
+      const data = this._localLoad(name);
+      this.cache[name] = data;
+      return data;
+    }
+    const res = await fetch('/api/' + name);
+    if (!res.ok) throw new Error('load ' + name + ' failed');
+    const data = await res.json();
+    this.cache[name] = data;
+    return data;
+  },
+
+  async save(name, data) {
+    this.cache[name] = data;
+    if (this.mode === 'local') {
+      localStorage.setItem(this._lsKey(name), JSON.stringify(data));
+      return true;
+    }
+    const res = await fetch('/api/' + name, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('save ' + name + ' failed');
+    return true;
+  },
+
+  get(name) { return this.cache[name]; },
+
+  // 加载所有集合
+  async loadAll() {
+    await this._probe();
+    await Promise.all(['goals', 'tasks', 'diary', 'profile'].map(n => this.load(n)));
+    return this.cache;
+  },
+};
+
+// 工具函数
+const Util = {
+  today() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  },
+  uid(prefix) {
+    return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  },
+  esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  },
+  // 距今天的天数：负=已过期，0=今天，正=还剩
+  daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const t = new Date(this.today() + 'T00:00:00');
+    const d = new Date(dateStr + 'T00:00:00');
+    return Math.round((d - t) / 86400000);
+  },
+  // 截止日徽章；done=true 时不标红
+  dueBadge(dateStr, done) {
+    if (!dateStr) return '';
+    const n = this.daysUntil(dateStr);
+    let cls = 'due', txt = '📅 ' + dateStr.slice(5);
+    if (!done) {
+      if (n < 0) { cls = 'due overdue'; txt = '⚠ 逾期' + (-n) + '天'; }
+      else if (n === 0) { cls = 'due today'; txt = '📅 今天'; }
+      else if (n <= 3) { cls = 'due soon'; txt = '📅 ' + n + '天后'; }
+    }
+    return `<span class="badge ${cls}" title="截止 ${dateStr}">${txt}</span>`;
+  },
+};
+
+/* 数据备份：一键导出 / 导入全部数据 */
+const Backup = {
+  COLLECTIONS: ['goals', 'tasks', 'diary', 'profile'],
+
+  // 导出：把所有集合打包成一个备份文件下载
+  export() {
+    const bundle = {
+      _app: 'pixel-workbench',
+      _version: 1,
+      _exportedAt: new Date().toISOString(),
+      data: {},
+    };
+    this.COLLECTIONS.forEach(n => { bundle.data[n] = API.get(n); });
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = Util.today();
+    a.href = url;
+    a.download = `pixel-workbench-backup-${d}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    Game.floatText('已导出 ✓', window.innerWidth - 120, 80);
+  },
+
+  // 触发文件选择，导入备份
+  importPrompt() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => this._apply(reader.result);
+      reader.readAsText(file);
+    };
+    input.click();
+  },
+
+  async _apply(text) {
+    let bundle;
+    try {
+      bundle = JSON.parse(text);
+    } catch (e) {
+      alert('导入失败：文件不是有效的 JSON。');
+      return;
+    }
+    if (!bundle || bundle._app !== 'pixel-workbench' || !bundle.data) {
+      if (!confirm('这看起来不是本应用的备份文件，仍要尝试导入吗？')) return;
+    }
+    const data = bundle.data || bundle;
+    // 校验至少含一个已知集合
+    const present = this.COLLECTIONS.filter(n => data[n]);
+    if (present.length === 0) {
+      alert('导入失败：未找到可识别的数据。');
+      return;
+    }
+    if (!confirm('导入将覆盖当前所有数据（目标/任务/日记/等级），确定继续？')) return;
+    for (const n of present) {
+      await API.save(n, data[n]);
+    }
+    // 补齐未包含的集合（保持现状）
+    Game.floatText('已导入 ✓', window.innerWidth - 120, 80);
+    App.renderStatus();
+    App.renderRoute();
+  },
+};
+
+/* 日历模块：月历格子 + 点某天看当天到期目标/任务 + 每日打卡 */
+const Calendar = {
+  ym: null,        // {y, m} 当前显示的年月（m: 0-11）
+  selected: null,  // 选中的日期 yyyy-mm-dd
+
+  goals() { return (API.get('goals') || {}).goals || []; },
+  tasks() { return (API.get('tasks') || {}).tasks || []; },
+
+  _initYM() {
+    if (this.ym) return;
+    const t = Util.today().split('-');
+    this.ym = { y: +t[0], m: +t[1] - 1 };
+    this.selected = Util.today();
+  },
+
+  pad(n) { return String(n).padStart(2, '0'); },
+  dateStr(y, m, d) { return `${y}-${this.pad(m + 1)}-${this.pad(d)}`; },
+
+  prevMonth() {
+    let { y, m } = this.ym;
+    m--; if (m < 0) { m = 11; y--; }
+    this.ym = { y, m }; this.render();
+  },
+  nextMonth() {
+    let { y, m } = this.ym;
+    m++; if (m > 11) { m = 0; y++; }
+    this.ym = { y, m }; this.render();
+  },
+  goToday() {
+    const t = Util.today().split('-');
+    this.ym = { y: +t[0], m: +t[1] - 1 };
+    this.selected = Util.today();
+    this.render();
+  },
+
+  // 收集某天到期的目标、任务，以及当天的每日打卡项
+  itemsOn(date) {
+    const goals = this.goals().filter(g => g.due === date);
+    const tasksDue = this.tasks().filter(t => t.due === date && !(t.daily && t.daily.start));
+    const dailies = this.tasks().filter(t => t.daily && t.daily.start && t.daily.end
+      && date >= t.daily.start && date <= t.daily.end);
+    return { goals, tasksDue, dailies };
+  },
+
+  countOn(date) {
+    const { goals, tasksDue, dailies } = this.itemsOn(date);
+    return goals.length + tasksDue.length + dailies.length;
+  },
+
+  render() {
+    this._initYM();
+    const view = document.getElementById('view');
+    const { y, m } = this.ym;
+    const today = Util.today();
+    const first = new Date(y, m, 1);
+    const startWday = first.getDay(); // 0=日
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+
+    let html = `
+      <h2 class="section-title">📅 日历 <span class="muted" style="font-size:13px">目标 / 任务 / 每日打卡</span></h2>
+      <div class="cal-toolbar">
+        <button class="btn btn-sm" onclick="Calendar.prevMonth()">◀</button>
+        <span class="cal-title">${y} 年 ${m + 1} 月</span>
+        <button class="btn btn-sm" onclick="Calendar.nextMonth()">▶</button>
+        <button class="btn btn-sm btn-blue" onclick="Calendar.goToday()">今天</button>
+      </div>
+      <div class="cal-grid cal-head">`;
+    weekNames.forEach(w => { html += `<div class="cal-wday">${w}</div>`; });
+    html += `</div><div class="cal-grid">`;
+
+    // 前导空格
+    for (let i = 0; i < startWday; i++) html += `<div class="cal-cell empty"></div>`;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = this.dateStr(y, m, d);
+      const cnt = this.countOn(ds);
+      const cls = [
+        'cal-cell',
+        ds === today ? 'today' : '',
+        ds === this.selected ? 'selected' : '',
+        cnt > 0 ? 'has' : '',
+      ].join(' ');
+      let dots = '';
+      if (cnt > 0) {
+        const n = Math.min(cnt, 4);
+        for (let i = 0; i < n; i++) dots += `<span class="cal-dot"></span>`;
+      }
+      html += `<div class="${cls}" onclick="Calendar.select('${ds}')">
+        <span class="cal-num">${d}</span>
+        <span class="cal-dots">${dots}</span>
+      </div>`;
+    }
+    html += `</div>`;
+
+    // 当天详情
+    html += `<div id="dayDetail">${this.renderDay(this.selected)}</div>`;
+    view.innerHTML = html;
+  },
+
+  select(date) {
+    this.selected = date;
+    this.render();
+  },
+
+  renderDay(date) {
+    if (!date) return '';
+    const { goals, tasksDue, dailies } = this.itemsOn(date);
+    let html = `<div class="day-panel">
+      <div class="horizon-head" style="margin-top:18px">🗓 ${date} 当天</div>`;
+
+    if (goals.length === 0 && tasksDue.length === 0 && dailies.length === 0) {
+      html += `<div class="empty-hint">这一天没有到期的目标/任务。可在目标任务页给项目设置截止日期，或把长任务拆成每日打卡。</div></div>`;
+      return html;
+    }
+
+    if (goals.length) {
+      html += `<div class="muted" style="margin:8px 0 4px;font-size:13px">🎯 到期目标</div>`;
+      goals.forEach(g => {
+        html += `<div class="task-line ${g.status === 'done' ? 'done' : ''}">
+          <span class="badge ${g.horizon}">${Goals.HLABEL[g.horizon]}</span>
+          <span class="task-txt">${Util.esc(g.title)}</span>
+          ${g.status === 'done' ? '<span class="badge">已完成</span>'
+            : `<button class="btn btn-sm btn-green" onclick="Goals.complete('${g.id}',event)">✓达成</button>`}
+        </div>`;
+      });
+    }
+
+    if (tasksDue.length) {
+      html += `<div class="muted" style="margin:12px 0 4px;font-size:13px">📜 到期任务</div>`;
+      tasksDue.forEach(t => {
+        html += `<div class="task-line ${t.done ? 'done' : ''}">
+          <div class="task-check" onclick="Calendar.toggleTask('${t.id}',event)">${t.done ? '✓' : ''}</div>
+          <span class="task-txt">${Util.esc(t.title)}</span>
+          <span class="badge">${t.kind === 'short' ? '短期' : '长期'} · ${t.xp}xp</span>
+        </div>`;
+      });
+    }
+
+    if (dailies.length) {
+      html += `<div class="muted" style="margin:12px 0 4px;font-size:13px">📆 今日打卡</div>`;
+      dailies.forEach(t => {
+        const checked = t.daily.checkins && t.daily.checkins[date];
+        html += `<div class="task-line ${checked ? 'done' : ''}">
+          <div class="task-check" onclick="Calendar.toggleCheckin('${t.id}','${date}',event)">${checked ? '✓' : ''}</div>
+          <span class="task-txt">${Util.esc(t.title)}
+            <span class="muted" style="font-size:12px">· ${t.daily.start}~${t.daily.end}</span></span>
+          <span class="badge">打卡 +3xp</span>
+        </div>`;
+      });
+    }
+    html += `</div>`;
+    return html;
+  },
+
+  // 在日历内勾选，复用 Tasks 逻辑后只刷新日历
+  async toggleTask(id, ev) {
+    await Tasks.toggle(id, ev);
+    if (App.current() === 'calendar') this.render();
+  },
+  async toggleCheckin(id, date, ev) {
+    await Tasks.toggleCheckin(id, date, ev);
+    if (App.current() === 'calendar') this.render();
+  },
+};
+/* 游戏化：经验值 / 等级 / 特效 / 打卡 */
+const Game = {
+  // 升到下一级所需经验（随等级递增）
+  xpForLevel(level) {
+    return 100 + (level - 1) * 120;
+  },
+
+  // 增加经验，处理升级；x,y 为飘字起点（屏幕坐标）
+  async addXp(amount, x, y) {
+    const p = API.get('profile');
+    p.xp += amount;
+    p.totalXp += amount;
+    let leveledUp = false;
+    while (p.xp >= this.xpForLevel(p.level)) {
+      p.xp -= this.xpForLevel(p.level);
+      p.level += 1;
+      leveledUp = true;
+    }
+    await API.save('profile', p);
+    App.renderStatus();
+    this.floatText('+' + amount + ' XP', x, y);
+    if (leveledUp) this.levelUpFx(p.level);
+  },
+
+  // 撤销完成时扣回经验；会随等级回退，但不低于 Lv1 / 不为负
+  async subXp(amount) {
+    const p = API.get('profile');
+    p.xp -= amount;
+    p.totalXp = Math.max(0, p.totalXp - amount);
+    while (p.xp < 0 && p.level > 1) {
+      p.level -= 1;
+      p.xp += this.xpForLevel(p.level);
+    }
+    if (p.xp < 0) p.xp = 0;
+    await API.save('profile', p);
+    App.renderStatus();
+  },
+
+  // 连续打卡：当天若产生记录（在 markActiveToday 调用）则更新
+  async markActiveToday() {
+    const p = API.get('profile');
+    const today = Util.today();
+    if (p.lastActiveDate === today) return;
+    const yest = this._yesterday();
+    p.streak = (p.lastActiveDate === yest) ? (p.streak || 0) + 1 : 1;
+    p.lastActiveDate = today;
+    await API.save('profile', p);
+    App.renderStatus();
+  },
+
+  // 进入应用时校正：若断签则归零显示
+  checkStreak() {
+    const p = API.get('profile');
+    if (!p.lastActiveDate) return;
+    const today = Util.today();
+    const yest = this._yesterday();
+    if (p.lastActiveDate !== today && p.lastActiveDate !== yest) {
+      p.streak = 0;
+      API.save('profile', p);
+    }
+  },
+
+  _yesterday() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  },
+
+  // ---- 特效 ----
+  floatText(text, x, y) {
+    const layer = document.getElementById('fxLayer');
+    const el = document.createElement('div');
+    el.className = 'fx-float';
+    el.textContent = text;
+    el.style.left = (x || window.innerWidth / 2) + 'px';
+    el.style.top = (y || window.innerHeight / 2) + 'px';
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  },
+
+  sparkBurst(x, y) {
+    const layer = document.getElementById('fxLayer');
+    const colors = ['#ffcd28', '#59c135', '#41a6f6', '#f06ea9', '#ef7d57'];
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('div');
+      s.className = 'spark';
+      s.style.left = x + 'px';
+      s.style.top = y + 'px';
+      s.style.background = colors[i % colors.length];
+      const ang = (Math.PI * 2 * i) / 12;
+      const dist = 40 + Math.random() * 30;
+      s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      s.animate([
+        { transform: 'translate(0,0)', opacity: 1 },
+        { transform: `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px)`, opacity: 0 },
+      ], { duration: 650, easing: 'ease-out' });
+      layer.appendChild(s);
+      setTimeout(() => s.remove(), 700);
+    }
+  },
+
+  levelUpFx(level) {
+    const layer = document.getElementById('fxLayer');
+    const el = document.createElement('div');
+    el.className = 'lv-up';
+    el.innerHTML = 'LEVEL UP!<br>Lv.' + level;
+    layer.appendChild(el);
+    this.sparkBurst(window.innerWidth / 2, window.innerHeight * 0.38);
+    setTimeout(() => el.remove(), 1700);
+  },
+};
+
+/* 目标模块：树状嵌套 长期/年/季/月，目标下挂任务 */
+const Goals = {
+  HORIZONS: [
+    { key: 'longterm', label: '长期目标', dot: '#a374ff', xp: 300 },
+    { key: 'year',     label: '一年目标', dot: '#41a6f6', xp: 150 },
+    { key: 'quarter',  label: '3个月目标', dot: '#ffcd28', xp: 80 },
+    { key: 'month',    label: '1个月目标', dot: '#59c135', xp: 40 },
+  ],
+  HLABEL: { longterm: '长期', year: '一年', quarter: '3个月', month: '1个月' },
+  expanded: {}, // id -> bool
+
+  data() { return (API.get('goals') || {}).goals || []; },
+  tasks() { return (API.get('tasks') || {}).tasks || []; },
+
+  render() {
+    const view = document.getElementById('view');
+    const goals = this.data();
+
+    // 默认展开有子目标/任务的目标（仅首次进入时设置一次）
+    if (!this._autoExpanded) {
+      goals.forEach(g => {
+        const has = goals.some(x => x.parentId === g.id) || this.tasks().some(t => t.goalId === g.id);
+        if (has && this.expanded[g.id] === undefined) this.expanded[g.id] = true;
+      });
+      this._autoExpanded = true;
+    }
+
+    let html = `
+      <h2 class="section-title">⚔️ 目标与任务 <span class="muted" style="font-size:13px">人生闯关地图</span></h2>
+      <div class="goal-toolbar">
+        <button class="btn btn-green" onclick="Goals.openCreate()">+ 新建目标</button>
+        <button class="btn btn-blue" onclick="Tasks.openCreate('', ()=>Goals.render())">+ 新建任务</button>
+        <span class="muted" style="font-size:13px">共 ${goals.length} 个目标 · 点 ▸ 展开/收起对应任务</span>
+      </div>
+    `;
+
+    // 顶层目标（parentId 为空）按 horizon 分区
+    this.HORIZONS.forEach(h => {
+      const roots = goals.filter(g => g.horizon === h.key && !g.parentId);
+      html += `<div class="horizon-section">
+        <div class="horizon-head"><span class="dot" style="background:${h.dot}"></span>${h.label}
+          <span class="muted" style="font-size:12px">(${roots.length})</span></div>`;
+      if (roots.length === 0) {
+        html += `<div class="empty-hint">还没有${h.label}，点上方「新建目标」开始闯关</div>`;
+      } else {
+        roots.forEach(g => { html += this.renderGoalCard(g); });
+      }
+      html += `</div>`;
+    });
+
+    // 未关联目标的任务
+    const orphanTasks = this.tasks().filter(t => !t.goalId || !goals.some(g => g.id === t.goalId));
+    if (orphanTasks.length > 0) {
+      html += `<div class="horizon-section">
+        <div class="horizon-head"><span class="dot" style="background:var(--ink-dim)"></span>未关联目标的任务
+          <span class="muted" style="font-size:12px">(${orphanTasks.length})</span></div>`;
+      orphanTasks.forEach(t => { html += this.renderTaskLine(t); });
+      html += `</div>`;
+    }
+
+    view.innerHTML = html;
+  },
+
+  // 递归渲染目标卡片 + 子目标 + 任务
+  renderGoalCard(g) {
+    const goals = this.data();
+    const children = goals.filter(x => x.parentId === g.id);
+    const myTasks = this.tasks().filter(t => t.goalId === g.id);
+    const hasSub = children.length > 0 || myTasks.length > 0;
+    const open = this.expanded[g.id];
+    const prog = this.computeProgress(g);
+    const done = g.status === 'done';
+
+    let html = `<div class="goal-card ${done ? 'done' : ''}">
+      <div class="goal-row">
+        <span class="expander" onclick="Goals.toggle('${g.id}')">${hasSub ? (open ? '▾' : '▸') : '·'}</span>
+        <span class="goal-title ${done ? 'done' : ''}">${Util.esc(g.title)}</span>
+        <span class="goal-meta">
+          <span class="badge ${g.horizon}">${this.HLABEL[g.horizon]}</span>
+          ${Util.dueBadge(g.due, done)}
+          <button class="btn btn-sm" onclick="Goals.openCreate('${g.id}')" title="加子目标">+子</button>
+          <button class="btn btn-sm" onclick="Goals.openTask('${g.id}')" title="加任务">+任务</button>
+          ${done
+            ? `<button class="btn btn-sm" onclick="Goals.reopen('${g.id}')">↺</button>`
+            : `<button class="btn btn-sm btn-green" onclick="Goals.complete('${g.id}',event)">✓达成</button>`}
+          <button class="btn btn-sm" onclick="Goals.openEdit('${g.id}')">✎</button>
+          <button class="btn btn-sm btn-red" onclick="Goals.remove('${g.id}')">✕</button>
+        </span>
+      </div>
+      <div class="pbar"><div class="pbar-fill" style="width:${prog}%"></div>
+        <span class="pbar-text">${prog}%</span></div>`;
+
+    if (open && hasSub) {
+      html += `<div class="subtree">`;
+      myTasks.forEach(t => { html += this.renderTaskLine(t); });
+      children.forEach(c => { html += this.renderGoalCard(c); });
+      html += `</div>`;
+    }
+    html += `</div>`;
+    return html;
+  },
+
+  renderTaskLine(t) {
+    const isDaily = t.daily && t.daily.start && t.daily.end;
+    let html = `<div class="task-line ${t.done ? 'done' : ''}">`;
+    if (isDaily) {
+      const days = Tasks.dailyDays(t);
+      const dp = Tasks.dailyProgress(t);
+      const doneCnt = days.filter(d => t.daily.checkins && t.daily.checkins[d]).length;
+      html += `<span class="task-check" style="cursor:default" title="每日打卡任务">📆</span>
+        <span class="task-txt">${Util.esc(t.title)}
+          <span class="muted" style="font-size:12px">· 每日打卡 ${doneCnt}/${days.length} 天 (${dp}%)</span></span>
+        ${Util.dueBadge(t.due, t.done)}
+        <button class="btn btn-sm" onclick="Tasks.openSplit('${t.id}')" title="调整区间">📆改</button>
+        <button class="btn btn-sm" onclick="Tasks.cancelSplit('${t.id}')" title="取消拆分">📆✕</button>
+        <button class="btn btn-sm" onclick="Tasks.openEdit('${t.id}')">✎</button>
+        <button class="btn btn-sm btn-red" onclick="Tasks.remove('${t.id}')">✕</button>`;
+    } else {
+      html += `<div class="task-check" onclick="Tasks.toggle('${t.id}',event)">${t.done ? '✓' : ''}</div>
+        <span class="task-txt">${Util.esc(t.title)}</span>
+        ${Util.dueBadge(t.due, t.done)}
+        <span class="badge">${t.kind === 'short' ? '短期' : '长期'} · ${t.xp}xp</span>
+        <button class="btn btn-sm" onclick="Tasks.openSplit('${t.id}')" title="拆分为每日打卡">📆拆</button>
+        <button class="btn btn-sm" onclick="Tasks.openEdit('${t.id}')">✎</button>
+        <button class="btn btn-sm btn-red" onclick="Tasks.remove('${t.id}')">✕</button>`;
+    }
+    html += `</div>`;
+    return html;
+  },
+
+  // 进度：若有子任务，按完成比例；否则用手动 progress
+  computeProgress(g) {
+    const myTasks = this.tasks().filter(t => t.goalId === g.id);
+    const childGoals = this.data().filter(x => x.parentId === g.id);
+    if (g.status === 'done') return 100;
+    if (myTasks.length === 0 && childGoals.length === 0) return g.progress || 0;
+    let total = 0, done = 0;
+    myTasks.forEach(t => {
+      total++;
+      if (t.daily && t.daily.start) done += Tasks.dailyProgress(t) / 100;
+      else if (t.done) done++;
+    });
+    childGoals.forEach(c => { total++; done += this.computeProgress(c) / 100; });
+    return total ? Math.round((done / total) * 100) : (g.progress || 0);
+  },
+
+  toggle(id) {
+    this.expanded[id] = !this.expanded[id];
+    this.render();
+  },
+
+  // ---- 增 ----
+  openCreate(parentId) {
+    const parent = parentId ? this.data().find(g => g.id === parentId) : null;
+    const defHorizon = parent ? this._childHorizon(parent.horizon) : 'longterm';
+    Modal.open({
+      title: parent ? `在「${parent.title}」下新建子目标` : '新建目标',
+      fields: [
+        { name: 'title', label: '目标名称', type: 'text', value: '' },
+        { name: 'horizon', label: '时间维度', type: 'select', value: defHorizon,
+          options: this.HORIZONS.map(h => ({ value: h.key, label: h.label })) },
+        { name: 'due', label: '截止日期（可选）', type: 'date', value: '' },
+        { name: 'note', label: '备注（可选）', type: 'textarea', value: '' },
+      ],
+      onSubmit: async (vals) => {
+        if (!vals.title.trim()) return;
+        const goals = this.data();
+        const hz = this.HORIZONS.find(h => h.key === vals.horizon);
+        goals.push({
+          id: Util.uid('g'), title: vals.title.trim(), horizon: vals.horizon,
+          parentId: parentId || null, status: 'active', progress: 0,
+          xp: hz ? hz.xp : 30, note: vals.note || '', due: vals.due || null,
+          createdAt: Util.today(), completedAt: null,
+        });
+        if (parentId) this.expanded[parentId] = true;
+        await API.save('goals', { goals });
+        this.render();
+      },
+    });
+  },
+
+  _childHorizon(h) {
+    const order = ['longterm', 'year', 'quarter', 'month'];
+    const i = order.indexOf(h);
+    return order[Math.min(i + 1, order.length - 1)];
+  },
+
+  // ---- 改 ----
+  openEdit(id) {
+    const g = this.data().find(x => x.id === id);
+    if (!g) return;
+    Modal.open({
+      title: '编辑目标',
+      fields: [
+        { name: 'title', label: '目标名称', type: 'text', value: g.title },
+        { name: 'horizon', label: '时间维度', type: 'select', value: g.horizon,
+          options: this.HORIZONS.map(h => ({ value: h.key, label: h.label })) },
+        { name: 'due', label: '截止日期（可选）', type: 'date', value: g.due || '' },
+        { name: 'progress', label: '手动进度 % (无子任务时生效)', type: 'number', value: g.progress || 0 },
+        { name: 'note', label: '备注', type: 'textarea', value: g.note || '' },
+      ],
+      onSubmit: async (vals) => {
+        g.title = vals.title.trim() || g.title;
+        g.horizon = vals.horizon;
+        g.due = vals.due || null;
+        g.progress = Math.max(0, Math.min(100, parseInt(vals.progress) || 0));
+        g.note = vals.note || '';
+        await API.save('goals', { goals: this.data() });
+        this.render();
+      },
+    });
+  },
+
+  openTask(goalId) { Tasks.openCreate(goalId, () => this.render()); },
+
+  // ---- 完成 ----
+  async complete(id, ev) {
+    const goals = this.data();
+    const g = goals.find(x => x.id === id);
+    if (!g || g.status === 'done') return;
+    g.status = 'done';
+    g.completedAt = Util.today();
+    g.progress = 100;
+    // 完成 XP 一生只结算一次（撤销后重做不再加分）
+    const firstTime = !g.xpAwarded;
+    if (firstTime) g.xpAwarded = true;
+    await API.save('goals', { goals });
+    let x = window.innerWidth / 2, y = window.innerHeight / 2;
+    if (ev) { x = ev.clientX; y = ev.clientY; }
+    Game.sparkBurst(x, y);
+    if (firstTime) await Game.addXp(g.xp || 40, x, y);
+    await Game.markActiveToday();
+    this.render();
+  },
+
+  async reopen(id) {
+    const goals = this.data();
+    const g = goals.find(x => x.id === id);
+    if (!g) return;
+    g.status = 'active';
+    g.completedAt = null;
+    // 撤销：扣回已结算的经验，并清除标记（下次完成会重新结算，始终配平）
+    const refund = g.xpAwarded ? (g.xp || 40) : 0;
+    g.xpAwarded = false;
+    await API.save('goals', { goals });
+    if (refund) await Game.subXp(refund);
+    this.render();
+  },
+
+  // ---- 删（含子目标与任务级联）----
+  async remove(id) {
+    const g = this.data().find(x => x.id === id);
+    if (!g) return;
+    if (!confirm(`删除目标「${g.title}」及其所有子目标和任务？`)) return;
+    const toDelete = new Set();
+    const collect = (gid) => {
+      toDelete.add(gid);
+      this.data().filter(x => x.parentId === gid).forEach(c => collect(c.id));
+    };
+    collect(id);
+    const goals = this.data().filter(x => !toDelete.has(x.id));
+    const tasks = this.tasks().filter(t => !toDelete.has(t.goalId));
+    await API.save('goals', { goals });
+    await API.save('tasks', { tasks });
+    this.render();
+  },
+};
+
+/* ---- 通用模态弹窗 ---- */
+const Modal = {
+  open({ title, fields, onSubmit }) {
+    const mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    let fieldsHtml = '';
+    fields.forEach(f => {
+      let input;
+      if (f.type === 'textarea') {
+        input = `<textarea data-f="${f.name}">${Util.esc(f.value)}</textarea>`;
+      } else if (f.type === 'select') {
+        input = `<select data-f="${f.name}">` +
+          f.options.map(o => `<option value="${o.value}" ${o.value === f.value ? 'selected' : ''}>${o.label}</option>`).join('') +
+          `</select>`;
+      } else {
+        input = `<input type="${f.type}" data-f="${f.name}" value="${Util.esc(f.value)}">`;
+      }
+      fieldsHtml += `<div class="field"><label>${f.label}</label>${input}</div>`;
+    });
+    mask.innerHTML = `<div class="modal">
+      <h3>${title}</h3>${fieldsHtml}
+      <div class="modal-actions">
+        <button class="btn" data-act="cancel">取消</button>
+        <button class="btn btn-green" data-act="ok">确定</button>
+      </div></div>`;
+    document.body.appendChild(mask);
+    const close = () => mask.remove();
+    mask.addEventListener('click', e => { if (e.target === mask) close(); });
+    mask.querySelector('[data-act=cancel]').onclick = close;
+    mask.querySelector('[data-act=ok]').onclick = () => {
+      const vals = {};
+      mask.querySelectorAll('[data-f]').forEach(el => { vals[el.dataset.f] = el.value; });
+      onSubmit(vals);
+      close();
+    };
+    const first = mask.querySelector('[data-f]');
+    if (first) first.focus();
+  },
+};
+
+/* 任务模块：挂在目标下，按目标分组展示 */
+const Tasks = {
+  data() { return (API.get('tasks') || {}).tasks || []; },
+  goals() { return (API.get('goals') || {}).goals || []; },
+
+  render() {
+    const view = document.getElementById('view');
+    const tasks = this.data();
+    const goals = this.goals();
+    const goalById = {};
+    goals.forEach(g => goalById[g.id] = g);
+
+    let html = `
+      <h2 class="section-title">📜 我的任务 <span class="muted" style="font-size:13px">支线与主线</span></h2>
+      <div class="goal-toolbar">
+        <button class="btn btn-green" onclick="Tasks.openCreate()">+ 新建任务</button>
+        <span class="muted" style="font-size:13px">未完成 ${tasks.filter(t=>!t.done).length} · 已完成 ${tasks.filter(t=>t.done).length}</span>
+      </div>`;
+
+    if (tasks.length === 0) {
+      html += `<div class="empty-hint">还没有任务。可在「目标」模块给某个目标加任务，或点上方新建。</div>`;
+      view.innerHTML = html;
+      return;
+    }
+
+    // 按所属目标分组（含「未关联」）
+    const groups = {};
+    tasks.forEach(t => {
+      const key = t.goalId && goalById[t.goalId] ? t.goalId : '__none__';
+      (groups[key] = groups[key] || []).push(t);
+    });
+
+    Object.keys(groups).forEach(key => {
+      const g = goalById[key];
+      const title = g ? g.title : '未关联目标';
+      const hz = g ? `<span class="badge ${g.horizon}">${Goals.HLABEL[g.horizon]}</span>` : '';
+      html += `<div class="horizon-section">
+        <div class="horizon-head">📌 ${Util.esc(title)} ${hz}</div>`;
+      groups[key].forEach(t => {
+        html += `<div class="task-line ${t.done ? 'done' : ''}">
+          <div class="task-check" onclick="Tasks.toggle('${t.id}',event)">${t.done ? '✓' : ''}</div>
+          <span class="task-txt">${Util.esc(t.title)}</span>
+          ${Util.dueBadge(t.due, t.done)}
+          <span class="badge">${t.kind === 'short' ? '短期' : '长期'} · ${t.xp}xp</span>
+          <button class="btn btn-sm" onclick="Tasks.openEdit('${t.id}')">✎</button>
+          <button class="btn btn-sm btn-red" onclick="Tasks.remove('${t.id}')">✕</button>
+        </div>`;
+      });
+      html += `</div>`;
+    });
+
+    view.innerHTML = html;
+  },
+
+  openCreate(goalId, after) {
+    const goals = this.goals().filter(g => g.status !== 'archived');
+    const opts = [{ value: '', label: '（不关联目标）' }]
+      .concat(goals.map(g => ({ value: g.id, label: `${Goals.HLABEL[g.horizon]}·${g.title}` })));
+    Modal.open({
+      title: '新建任务',
+      fields: [
+        { name: 'title', label: '任务名称', type: 'text', value: '' },
+        { name: 'goalId', label: '关联目标', type: 'select', value: goalId || '', options: opts },
+        { name: 'kind', label: '任务类型', type: 'select', value: 'short',
+          options: [{ value: 'short', label: '短期任务 (10xp)' }, { value: 'longterm', label: '长期任务 (25xp)' }] },
+        { name: 'due', label: '截止日期（可选）', type: 'date', value: '' },
+      ],
+      onSubmit: async (vals) => {
+        if (!vals.title.trim()) return;
+        const tasks = this.data();
+        tasks.push({
+          id: Util.uid('t'), goalId: vals.goalId || null, title: vals.title.trim(),
+          kind: vals.kind, done: false, xp: vals.kind === 'short' ? 10 : 25,
+          due: vals.due || null, createdAt: Util.today(), completedAt: null,
+        });
+        await API.save('tasks', { tasks });
+        if (after) after(); else this.render();
+        // 若当前在目标页，刷新目标进度
+        if (App.current() === 'goals') Goals.render();
+      },
+    });
+  },
+
+  openEdit(id) {
+    const t = this.data().find(x => x.id === id);
+    if (!t) return;
+    const goals = this.goals().filter(g => g.status !== 'archived');
+    const opts = [{ value: '', label: '（不关联目标）' }]
+      .concat(goals.map(g => ({ value: g.id, label: `${Goals.HLABEL[g.horizon]}·${g.title}` })));
+    Modal.open({
+      title: '编辑任务',
+      fields: [
+        { name: 'title', label: '任务名称', type: 'text', value: t.title },
+        { name: 'goalId', label: '关联目标', type: 'select', value: t.goalId || '', options: opts },
+        { name: 'kind', label: '任务类型', type: 'select', value: t.kind,
+          options: [{ value: 'short', label: '短期任务 (10xp)' }, { value: 'longterm', label: '长期任务 (25xp)' }] },
+        { name: 'due', label: '截止日期（可选）', type: 'date', value: t.due || '' },
+      ],
+      onSubmit: async (vals) => {
+        if (!vals.title.trim()) return;
+        t.title = vals.title.trim();
+        t.goalId = vals.goalId || null;
+        t.kind = vals.kind;
+        t.due = vals.due || null;
+        t.xp = vals.kind === 'short' ? 10 : 25;
+        await API.save('tasks', { tasks: this.data() });
+        App.routes[App.current()]();
+      },
+    });
+  },
+
+  async toggle(id, ev) {
+    const tasks = this.data();
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    t.completedAt = t.done ? Util.today() : null;
+    if (t.done) {
+      const firstTime = !t.xpAwarded;
+      if (firstTime) t.xpAwarded = true;
+      await API.save('tasks', { tasks });
+      let x = window.innerWidth / 2, y = window.innerHeight / 2;
+      if (ev) { x = ev.clientX; y = ev.clientY; }
+      Game.sparkBurst(x, y);
+      if (firstTime) await Game.addXp(t.xp || 10, x, y);
+      await Game.markActiveToday();
+    } else {
+      // 撤销完成：扣回经验并清标记
+      const refund = t.xpAwarded ? (t.xp || 10) : 0;
+      t.xpAwarded = false;
+      await API.save('tasks', { tasks });
+      if (refund) await Game.subXp(refund);
+    }
+    // 刷新当前视图
+    App.routes[App.current()]();
+  },
+
+  async remove(id) {
+    const t = this.data().find(x => x.id === id);
+    if (!t) return;
+    if (!confirm(`删除任务「${t.title}」？`)) return;
+    const tasks = this.data().filter(x => x.id !== id);
+    await API.save('tasks', { tasks });
+    App.routes[App.current()]();
+  },
+
+  // ---- 拆分到每日打卡 ----
+  // 生成区间内每一天 [start..end]
+  dateRange(start, end) {
+    const out = [];
+    let d = new Date(start + 'T00:00:00');
+    const last = new Date(end + 'T00:00:00');
+    const p = n => String(n).padStart(2, '0');
+    while (d <= last) {
+      out.push(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  },
+
+  dailyDays(t) {
+    if (!t.daily || !t.daily.start || !t.daily.end) return [];
+    return this.dateRange(t.daily.start, t.daily.end);
+  },
+
+  dailyProgress(t) {
+    const days = this.dailyDays(t);
+    if (days.length === 0) return t.done ? 100 : 0;
+    const done = days.filter(d => t.daily.checkins && t.daily.checkins[d]).length;
+    return Math.round((done / days.length) * 100);
+  },
+
+  openSplit(id) {
+    const t = this.data().find(x => x.id === id);
+    if (!t) return;
+    const d = t.daily || {};
+    Modal.open({
+      title: `拆分「${t.title}」为每日打卡`,
+      fields: [
+        { name: 'start', label: '开始日期', type: 'date', value: d.start || Util.today() },
+        { name: 'end', label: '结束日期', type: 'date', value: d.end || (t.due || Util.today()) },
+      ],
+      onSubmit: async (vals) => {
+        if (!vals.start || !vals.end || vals.end < vals.start) {
+          alert('请选择有效的日期区间（结束不早于开始）。');
+          return;
+        }
+        t.daily = {
+          start: vals.start, end: vals.end,
+          checkins: (t.daily && t.daily.checkins) || {},
+        };
+        await API.save('tasks', { tasks: this.data() });
+        App.routes[App.current()]();
+      },
+    });
+  },
+
+  async cancelSplit(id) {
+    const t = this.data().find(x => x.id === id);
+    if (!t || !t.daily) return;
+    if (!confirm('取消每日打卡拆分？已打卡记录会清除。')) return;
+    delete t.daily;
+    await API.save('tasks', { tasks: this.data() });
+    App.routes[App.current()]();
+  },
+
+  // 勾选/取消某一天打卡（打卡与撤销严格配平）
+  async toggleCheckin(id, date, ev) {
+    const t = this.data().find(x => x.id === id);
+    if (!t || !t.daily) return;
+    if (!t.daily.checkins) t.daily.checkins = {};
+    const was = !!t.daily.checkins[date];
+    const days = this.dailyDays(t);
+    let gain = 0, lose = 0;
+
+    if (!was) {
+      // 打卡：+5
+      t.daily.checkins[date] = true;
+      gain += 5;
+    } else {
+      // 取消打卡：-5
+      delete t.daily.checkins[date];
+      lose += 5;
+    }
+
+    // 全勤状态变化 → 发放/退回全勤奖励（天数×3）
+    const allDone = days.length > 0 && days.every(d => t.daily.checkins[d]);
+    const bonus = days.length * 3;
+    if (allDone && !t.daily.bonusAwarded) {
+      t.daily.bonusAwarded = true;
+      gain += bonus;
+    } else if (!allDone && t.daily.bonusAwarded) {
+      t.daily.bonusAwarded = false;
+      lose += bonus;
+    }
+    t.done = allDone;
+    t.completedAt = allDone ? Util.today() : null;
+    await API.save('tasks', { tasks: this.data() });
+
+    let x = window.innerWidth / 2, y = window.innerHeight / 2;
+    if (ev) { x = ev.clientX; y = ev.clientY; }
+    if (!was) {
+      Game.sparkBurst(x, y);
+      await Game.markActiveToday();
+    }
+    if (gain) await Game.addXp(gain, x, y);
+    if (lose) await Game.subXp(lose);
+    if (allDone && gain >= bonus && bonus > 0) {
+      Game.floatText('全勤奖励 +' + bonus, window.innerWidth / 2, window.innerHeight / 2 - 40);
+    }
+    App.routes[App.current()]();
+  },
+};
+
+/* 日记本模块：成功 / 想法 / 收入，按天记录 */
+const Diary = {
+  BOOKS: [
+    { key: 'success', label: '成功日记', icon: '🏆', xp: 4, ph: '今天做成了什么？哪怕很小的胜利' },
+    { key: 'idea',    label: '想法日记', icon: '💡', xp: 4, ph: '记录一个灵感、点子或反思' },
+    { key: 'income',  label: '收入日记', icon: '💰', xp: 4, ph: '今天的收入/进账，可写金额与来源' },
+  ],
+  book: 'success',
+
+  data() { return (API.get('diary') || {}).entries || []; },
+
+  render() {
+    const view = document.getElementById('view');
+    const entries = this.data()
+      .filter(e => e.book === this.book)
+      .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
+    const cur = this.BOOKS.find(b => b.key === this.book);
+
+    let tabs = this.BOOKS.map(b =>
+      `<button class="btn ${b.key === this.book ? 'btn-yellow' : ''}" onclick="Diary.switch('${b.key}')">${b.icon} ${b.label}</button>`
+    ).join('');
+
+    let incomeSummary = '';
+    if (this.book === 'income') {
+      const total = this._sumIncome(this.data().filter(e => e.book === 'income'));
+      incomeSummary = `<span class="muted" style="font-size:13px">累计识别金额：<b style="color:var(--green)">${total}</b></span>`;
+    }
+
+    let html = `
+      <h2 class="section-title">📖 日记本 <span class="muted" style="font-size:13px">每日成长记录</span></h2>
+      <div class="tabs">${tabs}</div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="field"><label>${cur.icon} ${cur.label} · 日期</label>
+          <div class="row">
+            <input type="date" id="diaryDate" value="${Util.today()}">
+            ${incomeSummary}
+          </div>
+        </div>
+        <div class="field">
+          <textarea id="diaryInput" placeholder="${cur.ph}"></textarea>
+        </div>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-green" onclick="Diary.add()">✚ 记录 (+${cur.xp}xp)</button>
+        </div>
+      </div>`;
+
+    if (entries.length === 0) {
+      html += `<div class="empty-hint">${cur.label}还是空白页，写下第一条吧。</div>`;
+    } else {
+      entries.forEach(e => {
+        html += `<div class="diary-entry">
+          <div class="de-date">${e.date}
+            <span style="float:right">
+              <button class="btn btn-sm" onclick="Diary.openEdit('${e.id}')">✎</button>
+              <button class="btn btn-sm btn-red" onclick="Diary.remove('${e.id}')">✕</button>
+            </span>
+          </div>
+          <div class="de-body">${Util.esc(e.content)}</div>
+        </div>`;
+      });
+    }
+    view.innerHTML = html;
+  },
+
+  switch(book) { this.book = book; this.render(); },
+
+  async add() {
+    const date = document.getElementById('diaryDate').value || Util.today();
+    const content = document.getElementById('diaryInput').value.trim();
+    if (!content) return;
+    const entries = this.data();
+    // 同一本日记、同一天只在首条结算经验，避免狂写刷分
+    const alreadyToday = entries.some(e => e.book === this.book && e.date === date);
+    entries.push({ id: Util.uid('d'), date, book: this.book, content });
+    await API.save('diary', { entries });
+    const cur = this.BOOKS.find(b => b.key === this.book);
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    Game.sparkBurst(cx, cy);
+    if (!alreadyToday) {
+      await Game.addXp(cur.xp, cx, cy);
+    } else {
+      Game.floatText('已记录', cx, cy); // 当天该本已得过分
+    }
+    await Game.markActiveToday();
+    this.render();
+  },
+
+  openEdit(id) {
+    const e = this.data().find(x => x.id === id);
+    if (!e) return;
+    Modal.open({
+      title: '编辑日记',
+      fields: [
+        { name: 'date', label: '日期', type: 'date', value: e.date },
+        { name: 'content', label: '内容', type: 'textarea', value: e.content },
+      ],
+      onSubmit: async (vals) => {
+        if (!vals.content.trim()) return;
+        e.date = vals.date || e.date;
+        e.content = vals.content.trim();
+        await API.save('diary', { entries: this.data() });
+        this.render();
+      },
+    });
+  },
+
+  async remove(id) {
+    if (!confirm('删除这条日记？')) return;
+    const entries = this.data().filter(e => e.id !== id);
+    await API.save('diary', { entries });
+    this.render();
+  },
+
+  // 从收入日记文本里粗略累加数字
+  _sumIncome(entries) {
+    let total = 0;
+    entries.forEach(e => {
+      const nums = String(e.content).match(/\d+(\.\d+)?/g);
+      if (nums) nums.forEach(n => { total += parseFloat(n); });
+    });
+    return Number.isInteger(total) ? total : total.toFixed(2);
+  },
+};
+
+/* 应用入口：路由 + 状态栏 */
+const App = {
+  routes: {
+    calendar: () => Calendar.render(),
+    goals: () => Goals.render(),
+    tasks: () => Goals.render(),
+    diary: () => Diary.render(),
+  },
+
+  current() {
+    const h = location.hash.replace(/^#\//, '');
+    return this.routes[h] ? h : 'goals';
+  },
+
+  go(route) {
+    location.hash = '#/' + route;
+  },
+
+  renderRoute() {
+    const route = this.current();
+    document.querySelectorAll('.nav-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.route === route);
+    });
+    const view = document.getElementById('view');
+    view.innerHTML = '';
+    this.routes[route]();
+  },
+
+  // 顶部状态栏渲染
+  renderStatus() {
+    const p = API.get('profile');
+    const need = Game.xpForLevel(p.level);
+    document.getElementById('levelLabel').textContent = 'Lv.' + p.level;
+    document.getElementById('xpText').textContent = `${p.xp} / ${need} XP`;
+    const pct = Math.min(100, Math.round((p.xp / need) * 100));
+    document.getElementById('xpFill').style.width = pct + '%';
+    document.getElementById('streakVal').textContent = p.streak || 0;
+    const goals = (API.get('goals') || {}).goals || [];
+    document.getElementById('goalDoneVal').textContent =
+      goals.filter(g => g.status === 'done').length;
+  },
+
+  async init() {
+    try {
+      await API.loadAll();
+    } catch (e) {
+      document.getElementById('view').innerHTML =
+        '<div class="empty-hint">无法连接后端，请确认 server.py 正在运行。</div>';
+      console.error(e);
+      return;
+    }
+    Game.checkStreak();
+    this.renderStatus();
+    window.addEventListener('hashchange', () => this.renderRoute());
+    this.renderRoute();
+  },
+};
+
+document.addEventListener('DOMContentLoaded', () => App.init());
+
+</script>
+</body>
+</html>
