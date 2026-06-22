@@ -6,7 +6,7 @@
   <title>像素工作台 · 人生闯关</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
   
   
 <style>
@@ -42,13 +42,15 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  font-family: "ZCOOL QingKe HuangYou", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
   image-rendering: pixelated;
 }
 
-/* 英文/数字用像素字体；中文回退到系统字体 */
+/* 英文/数字用像素字体 */
 .px-font, .xpbar-text, .sb-level span, .stat-chip, .badge, .btn, .lv-up {
-  font-family: "Press Start 2P", "PingFang SC", "Microsoft YaHei", monospace;
+  font-family: "Press Start 2P", "ZCOOL QingKe HuangYou", monospace;
 }
 
 img, canvas { image-rendering: pixelated; }
@@ -339,33 +341,6 @@ textarea { resize: vertical; min-height: 70px; width: 100%; }
 
 /* ===== 日历 ===== */
 .cal-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-
-/* 每日清单 */
-.daylog {
-  margin: 0 0 12px 30px;
-  padding: 10px 12px;
-  background: var(--bg-2);
-  border: 3px solid var(--line);
-  border-top: none;
-}
-.daylog-title { font-size: 12px; color: var(--ink-dim); margin-bottom: 8px; }
-.daylog-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 4px 0;
-}
-.daylog-check {
-  width: 18px; height: 18px; flex-shrink: 0;
-  border: 3px solid var(--line); background: var(--panel);
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-  font-size: 12px; color: var(--green);
-}
-.daylog-item.done .daylog-text { text-decoration: line-through; color: var(--ink-dim); }
-.daylog-text { flex: 1; font-size: 14px; }
-.daylog-del { cursor: pointer; color: var(--ink-dim); font-size: 12px; padding: 0 4px; }
-.daylog-del:hover { color: var(--red); }
-.daylog-add { display: flex; gap: 6px; margin: 8px 0; }
-.daylog-add input { flex: 1; font-size: 14px; }
-.daylog-note { width: 100%; min-height: 50px; font-size: 14px; margin-top: 4px; }
 .cal-title { font-size: 18px; letter-spacing: 1px; min-width: 130px; text-align: center; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .cal-head { margin-bottom: 6px; }
@@ -835,7 +810,6 @@ const Calendar = {
             <span class="muted" style="font-size:12px">· ${t.daily.start}~${t.daily.end}</span></span>
           <span class="badge">打卡 +3xp</span>
         </div>`;
-        html += this.renderLog(t, date);
       });
     }
     html += `</div>`;
@@ -850,81 +824,6 @@ const Calendar = {
   async toggleCheckin(id, date, ev) {
     await Tasks.toggleCheckin(id, date, ev);
     if (App.current() === 'calendar') this.render();
-  },
-
-  // ---- 每日清单（今天做了什么）----
-  // 取某任务某天的日志对象 { items:[{text,done}], note }
-  getLog(t, date) {
-    if (!t.daily.logs) t.daily.logs = {};
-    if (!t.daily.logs[date]) t.daily.logs[date] = { items: [], note: '' };
-    return t.daily.logs[date];
-  },
-
-  renderLog(t, date) {
-    const log = (t.daily.logs && t.daily.logs[date]) || { items: [], note: '' };
-    let html = `<div class="daylog">`;
-    html += `<div class="daylog-title">📝 今天做了什么</div>`;
-    // 条目清单
-    (log.items || []).forEach((it, i) => {
-      html += `<div class="daylog-item ${it.done ? 'done' : ''}">
-        <span class="daylog-check" onclick="Calendar.toggleLogItem('${t.id}','${date}',${i})">${it.done ? '✓' : ''}</span>
-        <span class="daylog-text">${Util.esc(it.text)}</span>
-        <span class="daylog-del" onclick="Calendar.removeLogItem('${t.id}','${date}',${i})">✕</span>
-      </div>`;
-    });
-    // 添加条目
-    html += `<div class="daylog-add">
-      <input type="text" id="logIn_${t.id}_${date}" placeholder="加一条做了的事，回车添加"
-        onkeydown="if(event.key==='Enter')Calendar.addLogItem('${t.id}','${date}')">
-      <button class="btn btn-sm btn-green" onclick="Calendar.addLogItem('${t.id}','${date}')">+</button>
-    </div>`;
-    // 文字备注
-    html += `<textarea class="daylog-note" id="logNote_${t.id}_${date}"
-      placeholder="今日备注 / 复盘（自动保存）"
-      onblur="Calendar.saveLogNote('${t.id}','${date}',this.value)">${Util.esc(log.note || '')}</textarea>`;
-    html += `</div>`;
-    return html;
-  },
-
-  async addLogItem(id, date) {
-    const t = this.tasks().find(x => x.id === id);
-    if (!t || !t.daily) return;
-    const input = document.getElementById(`logIn_${id}_${date}`);
-    const text = input ? input.value.trim() : '';
-    if (!text) return;
-    const log = this.getLog(t, date);
-    log.items.push({ text, done: false });
-    await API.save('tasks', { tasks: this.tasks() });
-    this.render();
-  },
-
-  async toggleLogItem(id, date, idx) {
-    const t = this.tasks().find(x => x.id === id);
-    if (!t || !t.daily) return;
-    const log = this.getLog(t, date);
-    if (!log.items[idx]) return;
-    log.items[idx].done = !log.items[idx].done;
-    await API.save('tasks', { tasks: this.tasks() });
-    this.render();
-  },
-
-  async removeLogItem(id, date, idx) {
-    const t = this.tasks().find(x => x.id === id);
-    if (!t || !t.daily) return;
-    const log = this.getLog(t, date);
-    log.items.splice(idx, 1);
-    await API.save('tasks', { tasks: this.tasks() });
-    this.render();
-  },
-
-  async saveLogNote(id, date, value) {
-    const t = this.tasks().find(x => x.id === id);
-    if (!t || !t.daily) return;
-    const log = this.getLog(t, date);
-    if (log.note === value) return; // 无变化不存
-    log.note = value;
-    await API.save('tasks', { tasks: this.tasks() });
-    // 不重渲染，避免打断输入焦点
   },
 };
 /* 游戏化：经验值 / 等级 / 特效 / 打卡 */
