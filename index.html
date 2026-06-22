@@ -128,9 +128,11 @@ img, canvas { image-rendering: pixelated; }
 .badge.quarter  { background:#fff2cc; color:#9a6b00; }
 .badge.month    { background:#dcf5e0; color:#2a7d3a; }
 .badge.due      { background:#eef0f5; color:#5a6072; }
+.badge.due.week    { background:#e3f0ff; color:#1e6fb8; }
 .badge.due.soon    { background:#fff0d6; color:#9a6b00; }
-.badge.due.today   { background:#ffe6c2; color:#a85a00; }
+.badge.due.today   { background:#ffe6c2; color:#a85a00; animation: duePulse 1.2s ease-in-out infinite; }
 .badge.due.overdue { background:#ffd9de; color:#c0273c; }
+@keyframes duePulse { 0%,100%{ filter:brightness(1);} 50%{ filter:brightness(1.18);} }
 
 /* ---- 输入 ---- */
 input[type=text], input[type=number], input[type=date], textarea, select {
@@ -341,6 +343,21 @@ textarea { resize: vertical; min-height: 70px; width: 100%; }
 
 /* ===== 日历 ===== */
 .cal-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.urgent-bar {
+  background: var(--panel); border: 3px solid var(--line);
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 10px 12px; margin-bottom: 16px;
+}
+.urgent-title { font-size: 13px; color: var(--ink-dim); margin-bottom: 8px; letter-spacing: 1px; }
+.urgent-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; margin-bottom: 6px;
+  background: var(--bg-2); border: 2px solid var(--line);
+  cursor: pointer;
+}
+.urgent-item:last-child { margin-bottom: 0; }
+.urgent-item:hover { filter: brightness(1.05); }
+.urgent-name { flex: 1; font-size: 14px; }
 .cal-title { font-size: 18px; letter-spacing: 1px; min-width: 130px; text-align: center; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .cal-head { margin-bottom: 6px; }
@@ -577,15 +594,23 @@ const Util = {
     const d = new Date(dateStr + 'T00:00:00');
     return Math.round((d - t) / 86400000);
   },
-  // 截止日徽章；done=true 时不标红
+  // 把剩余天数说成人话：剩很多天时换算成周/月
+  humanizeDays(n) {
+    if (n <= 30) return '剩 ' + n + ' 天';
+    if (n <= 90) return '剩 ' + Math.round(n / 7) + ' 周';
+    return '剩 ' + Math.round(n / 30) + ' 个月';
+  },
+  // 截止日徽章；done=true 时只显示日期不标红
   dueBadge(dateStr, done) {
     if (!dateStr) return '';
     const n = this.daysUntil(dateStr);
     let cls = 'due', txt = '📅 ' + dateStr.slice(5);
     if (!done) {
-      if (n < 0) { cls = 'due overdue'; txt = '⚠ 逾期' + (-n) + '天'; }
-      else if (n === 0) { cls = 'due today'; txt = '📅 今天'; }
-      else if (n <= 3) { cls = 'due soon'; txt = '📅 ' + n + '天后'; }
+      if (n < 0) { cls = 'due overdue'; txt = '⚠ 逾期 ' + (-n) + ' 天'; }
+      else if (n === 0) { cls = 'due today'; txt = '🔥 今天到期'; }
+      else if (n <= 3) { cls = 'due soon'; txt = '⏰ ' + this.humanizeDays(n); }
+      else if (n <= 7) { cls = 'due week'; txt = '📅 ' + this.humanizeDays(n); }
+      else { cls = 'due'; txt = '📅 ' + this.humanizeDays(n); }
     }
     return `<span class="badge ${cls}" title="截止 ${dateStr}">${txt}</span>`;
   },
@@ -710,6 +735,26 @@ const Calendar = {
     return goals.length + tasksDue.length + dailies.length;
   },
 
+  // 紧迫目标概览：未完成、有截止日，按剩余天数升序取前 5
+  renderUrgent() {
+    const list = this.goals()
+      .filter(g => g.due && g.status !== 'done' && g.status !== 'archived')
+      .map(g => ({ g, n: Util.daysUntil(g.due) }))
+      .sort((a, b) => a.n - b.n)
+      .slice(0, 5);
+    if (list.length === 0) return '';
+    let html = `<div class="urgent-bar"><div class="urgent-title">⏳ 紧迫目标倒计时</div>`;
+    list.forEach(({ g }) => {
+      html += `<div class="urgent-item" onclick="Calendar.select('${g.due}')" title="点击跳到该日期">
+        <span class="badge ${g.horizon}">${Goals.HLABEL[g.horizon]}</span>
+        <span class="urgent-name">${Util.esc(g.title)}</span>
+        ${Util.dueBadge(g.due, false)}
+      </div>`;
+    });
+    html += `</div>`;
+    return html;
+  },
+
   render() {
     this._initYM();
     const view = document.getElementById('view');
@@ -727,8 +772,11 @@ const Calendar = {
         <span class="cal-title">${y} 年 ${m + 1} 月</span>
         <button class="btn btn-sm" onclick="Calendar.nextMonth()">▶</button>
         <button class="btn btn-sm btn-blue" onclick="Calendar.goToday()">今天</button>
-      </div>
-      <div class="cal-grid cal-head">`;
+      </div>`;
+
+    html += this.renderUrgent();
+
+    html += `<div class="cal-grid cal-head">`;
     weekNames.forEach(w => { html += `<div class="cal-wday">${w}</div>`; });
     html += `</div><div class="cal-grid">`;
 
@@ -783,6 +831,7 @@ const Calendar = {
         html += `<div class="task-line ${g.status === 'done' ? 'done' : ''}">
           <span class="badge ${g.horizon}">${Goals.HLABEL[g.horizon]}</span>
           <span class="task-txt">${Util.esc(g.title)}</span>
+          ${Util.dueBadge(g.due, g.status === 'done')}
           ${g.status === 'done' ? '<span class="badge">已完成</span>'
             : `<button class="btn btn-sm btn-green" onclick="Goals.complete('${g.id}',event)">✓达成</button>`}
         </div>`;
@@ -795,6 +844,7 @@ const Calendar = {
         html += `<div class="task-line ${t.done ? 'done' : ''}">
           <div class="task-check" onclick="Calendar.toggleTask('${t.id}',event)">${t.done ? '✓' : ''}</div>
           <span class="task-txt">${Util.esc(t.title)}</span>
+          ${Util.dueBadge(t.due, t.done)}
           <span class="badge">${t.kind === 'short' ? '短期' : '长期'} · ${t.xp}xp</span>
         </div>`;
       });
