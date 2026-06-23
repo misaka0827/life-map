@@ -341,6 +341,44 @@ textarea { resize: vertical; min-height: 70px; width: 100%; }
 
 /* ===== 日历 ===== */
 .cal-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+
+/* 便利贴备注 */
+.sticky-note {
+  margin: -2px 0 10px 30px;
+  background: #fff7c2;
+  border: 3px solid var(--line);
+  border-top: none;
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 8px;
+}
+.sticky-note textarea {
+  width: 100%; min-height: 56px;
+  background: transparent; border: none;
+  font-size: 14px; line-height: 1.5; color: #4a3d00;
+  resize: vertical;
+}
+.sticky-note textarea:focus { outline: none; }
+
+/* 每日便签汇总 */
+.log-summary {
+  margin: -4px 0 12px 18px;
+  background: #fff7c2;
+  border: 3px solid var(--line);
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 10px 12px;
+}
+.log-summary-title { font-size: 13px; color: #4a3d00; margin-bottom: 8px; letter-spacing: 1px; }
+.log-summary-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 6px 0;
+  border-top: 2px dashed #e0d28a;
+}
+.log-summary-item:first-of-type { border-top: none; }
+.log-summary-date {
+  flex-shrink: 0; font-size: 11px; color: #8a7400;
+  font-family: "Press Start 2P", monospace;
+}
+.log-summary-text { flex: 1; font-size: 14px; color: #4a3d00; white-space: pre-wrap; }
 .cal-title { font-size: 18px; letter-spacing: 1px; min-width: 130px; text-align: center; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .cal-head { margin-bottom: 6px; }
@@ -665,6 +703,7 @@ const Backup = {
 const Calendar = {
   ym: null,        // {y, m} 当前显示的年月（m: 0-11）
   selected: null,  // 选中的日期 yyyy-mm-dd
+  openNotes: {},   // 便签展开状态： "taskId|date" -> true
 
   goals() { return (API.get('goals') || {}).goals || []; },
   tasks() { return (API.get('tasks') || {}).tasks || []; },
@@ -804,12 +843,21 @@ const Calendar = {
       html += `<div class="muted" style="margin:12px 0 4px;font-size:13px">📆 今日打卡</div>`;
       dailies.forEach(t => {
         const checked = t.daily.checkins && t.daily.checkins[date];
+        const note = (t.daily.notes && t.daily.notes[date]) || '';
+        const open = this.openNotes[t.id + '|' + date] || note;
         html += `<div class="task-line ${checked ? 'done' : ''}">
           <div class="task-check" onclick="Calendar.toggleCheckin('${t.id}','${date}',event)">${checked ? '✓' : ''}</div>
           <span class="task-txt">${Util.esc(t.title)}
             <span class="muted" style="font-size:12px">· ${t.daily.start}~${t.daily.end}</span></span>
           <span class="badge">打卡 +3xp</span>
+          <button class="btn btn-sm" onclick="Calendar.toggleNote('${t.id}','${date}')" title="记录今天做了什么">📝便签${note ? ' ●' : ''}</button>
         </div>`;
+        if (open) {
+          html += `<div class="sticky-note">
+            <textarea id="note_${t.id}_${date}" placeholder="写下今天在这条任务上做了什么…（失焦自动保存）"
+              onblur="Calendar.saveNote('${t.id}','${date}',this.value)">${Util.esc(note)}</textarea>
+          </div>`;
+        }
       });
     }
     html += `</div>`;
@@ -824,6 +872,25 @@ const Calendar = {
   async toggleCheckin(id, date, ev) {
     await Tasks.toggleCheckin(id, date, ev);
     if (App.current() === 'calendar') this.render();
+  },
+
+  // ---- 便签备注 ----
+  toggleNote(id, date) {
+    const key = id + '|' + date;
+    this.openNotes[key] = !this.openNotes[key];
+    this.render();
+  },
+
+  async saveNote(id, date, value) {
+    const t = this.tasks().find(x => x.id === id);
+    if (!t || !t.daily) return;
+    if (!t.daily.notes) t.daily.notes = {};
+    const v = (value || '').trim();
+    if ((t.daily.notes[date] || '') === v) return; // 无变化不存
+    if (v) t.daily.notes[date] = v;
+    else delete t.daily.notes[date];
+    await API.save('tasks', { tasks: this.tasks() });
+    App.renderStatus();
   },
 };
 /* 游戏化：经验值 / 等级 / 特效 / 打卡 */
@@ -950,6 +1017,7 @@ const Goals = {
   ],
   HLABEL: { longterm: '长期', year: '一年', quarter: '3个月', month: '1个月' },
   expanded: {}, // id -> bool
+  expandedLogs: {}, // taskId -> bool（每日便签汇总展开状态）
 
   data() { return (API.get('goals') || {}).goals || []; },
   tasks() { return (API.get('tasks') || {}).tasks || []; },
@@ -1049,10 +1117,12 @@ const Goals = {
       const days = Tasks.dailyDays(t);
       const dp = Tasks.dailyProgress(t);
       const doneCnt = days.filter(d => t.daily.checkins && t.daily.checkins[d]).length;
+      const noteCnt = t.daily.notes ? Object.keys(t.daily.notes).length : 0;
       html += `<span class="task-check" style="cursor:default" title="每日打卡任务">📆</span>
         <span class="task-txt">${Util.esc(t.title)}
           <span class="muted" style="font-size:12px">· 每日打卡 ${doneCnt}/${days.length} 天 (${dp}%)</span></span>
         ${Util.dueBadge(t.due, t.done)}
+        <button class="btn btn-sm" onclick="Goals.toggleLog('${t.id}')" title="查看每日便签汇总">📓日志${noteCnt ? ' ' + noteCnt : ''}</button>
         <button class="btn btn-sm" onclick="Tasks.openSplit('${t.id}')" title="调整区间">📆改</button>
         <button class="btn btn-sm" onclick="Tasks.cancelSplit('${t.id}')" title="取消拆分">📆✕</button>
         <button class="btn btn-sm" onclick="Tasks.openEdit('${t.id}')">✎</button>
@@ -1067,7 +1137,36 @@ const Goals = {
         <button class="btn btn-sm btn-red" onclick="Tasks.remove('${t.id}')">✕</button>`;
     }
     html += `</div>`;
+    // 每日便签汇总（展开时显示）
+    if (isDaily && this.expandedLogs[t.id]) {
+      html += this.renderLogSummary(t);
+    }
     return html;
+  },
+
+  // 汇总某打卡任务的全部每日便签，按日期升序
+  renderLogSummary(t) {
+    const notes = (t.daily && t.daily.notes) || {};
+    const dates = Object.keys(notes).sort();
+    let html = `<div class="log-summary">
+      <div class="log-summary-title">📓 「${Util.esc(t.title)}」每日记录</div>`;
+    if (dates.length === 0) {
+      html += `<div class="muted" style="font-size:13px;padding:6px">还没有便签。去「📅 日历」点某天，给这条打卡写下当天做了什么。</div>`;
+    } else {
+      dates.forEach(d => {
+        html += `<div class="log-summary-item">
+          <span class="log-summary-date">${d}</span>
+          <span class="log-summary-text">${Util.esc(notes[d])}</span>
+        </div>`;
+      });
+    }
+    html += `</div>`;
+    return html;
+  },
+
+  toggleLog(id) {
+    this.expandedLogs[id] = !this.expandedLogs[id];
+    this.render();
   },
 
   // 进度：若有子任务，按完成比例；否则用手动 progress
